@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assistance Récitation Coran - Warsh</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel2: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --highlight: #fde047;
+      --highlightText: #111827;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1220, #111827);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .header {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .controls button {
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      min-height: 50px;
+    }
+
+    .start { background: var(--accent); }
+    .stop { background: var(--danger); }
+    .prev { background: #3b82f6; }
+    .next { background: #8b5cf6; }
+
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .ayah-number {
+      color: var(--warn);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .arabic {
+      direction: rtl;
+      text-align: right;
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+      line-height: 2;
+      font-family: "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif;
+      letter-spacing: 0;
+      word-spacing: 0.15em;
+      padding: 12px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 14px;
+    }
+
+    .arabic .word {
+      padding: 2px 4px;
+      border-radius: 8px;
+      transition: 0.2s ease;
+      display: inline-block;
+      margin: 0 1px;
+    }
+
+    .arabic .word.active {
+      background: var(--highlight);
+      color: var(--highlightText);
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.2);
+    }
+
+    .translation {
+      font-size: 1rem;
+      line-height: 1.7;
+      color: #d1d5db;
+      padding: 12px;
+      background: rgba(255,255,255,0.02);
+      border-left: 4px solid #60a5fa;
+      border-radius: 12px;
+    }
+
+    .debug {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    .debug strong {
+      color: #93c5fd;
+    }
+
+    .status {
+      margin-top: 8px;
+      color: var(--muted);
+    }
+
+    .mic-on { color: #4ade80; }
+    .mic-off { color: #fca5a5; }
+
+    .note {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+      font-size: 0.92rem;
+    }
+
+    @media (min-width: 700px) {
+      .controls {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Assistance à la récitation du Coran</h1>
+      <p class="subtitle">
+        Version HTML/CSS/JS pur, avec reconnaissance vocale en temps réel.
+        Recommandé sur Chrome ou Edge Chromium pour la fonction micro.
+      </p>
+    </div>
+
+    <div class="controls">
+      <button class="start" id="startBtn">Commencer</button>
+      <button class="stop" id="stopBtn">Stop</button>
+      <button class="prev" id="prevBtn">Verset précédent</button>
+      <button class="next" id="nextBtn">Verset suivant</button>
+    </div>
+
+    <div class="card">
+      <div class="ayah-number" id="ayahNumber">Sourate / Verset</div>
+      <div class="arabic" id="arabicText"></div>
+      <div class="translation" id="translationText"></div>
+    </div>
+
+    <div class="debug" id="debugBox">
+      <div><strong>État :</strong> <span id="statusText">Prêt</span></div>
+      <div><strong>Reconnaissance :</strong> <span id="recogText">Inactif</span></div>
+      <div><strong>Mot détecté :</strong> <span id="wordText">—</span></div>
+      <div><strong>Micro :</strong> <span id="micText" class="mic-off">non démarré</span></div>
+
+      <div class="note">
+        Limites : la reconnaissance vocale de l’arabe peut varier selon l’accent, la vitesse de récitation, le bruit ambiant et le navigateur.
+        Chrome est recommandé car il prend en charge SpeechRecognition / webkitSpeechRecognition, alors que le support est limité ailleurs.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Données locales simulées : 5 versets courts en Warsh + traduction française.
+    // Note : pour un usage réel, il faut valider le texte Warsh auprès d'une source fiable.
+    const verses = [
+      {
+        surah: "Al-Fātiha",
+        ayah: "1",
+        arabic: "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
+        translation: "Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux.",
+        words: ["بِسْمِ", "ٱللَّهِ", "ٱلرَّحْمَـٰنِ", "ٱلرَّحِيمِ"]
+      },
+      {
+        surah: "Al-Fātiha",
+        ayah: "2",
+        arabic: "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَالَمِينَ",
+        translation: "Louange à Allah, Seigneur des mondes.",
+        words: ["ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَالَمِينَ"]
+      },
+      {
+        surah: "Al-Ikhlās",
+        ayah: "1",
+        arabic: "قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+        translation: "Dis : Il est Allah, Unique.",
+        words: ["قُلْ", "هُوَ", "ٱللَّهُ", "أَحَدٌ"]
+      },
+      {
+        surah: "Al-Ikhlās",
+        ayah: "2",
+        arabic: "ٱللَّهُ ٱلصَّمَدُ",
+        translation: "Allah, Le Seul à être imploré pour ce que nous désirons.",
+        words: ["ٱللَّهُ", "ٱلصَّمَدُ"]
+      },
+      {
+        surah: "Al-Falaq",
+        ayah: "1",
+        arabic: "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ",
+        translation: "Dis : Je cherche protection auprès du Seigneur de l’aube naissante.",
+        words: ["قُلْ", "أَعُوذُ", "بِرَبِّ", "ٱلْفَلَقِ"]
+      }
+    ];
+
+    let currentVerseIndex = 0;
+    let currentWordIndex = 0;
+    let recognition = null;
+    let isListening = false;
+
+    const ayahNumber = document.getElementById("ayahNumber");
+    const arabicText = document.getElementById("arabicText");
+    const translationText = document.getElementById("translationText");
+    const statusText = document.getElementById("statusText");
+    const recogText = document.getElementById("recogText");
+    const wordText = document.getElementById("wordText");
+    const micText = document.getElementById("micText");
+
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    function normalizeArabic(text) {
+      return text
+        .replace(/[ًٌٍَُِّْـ]/g, "")
+        .replace(/أ|إ|آ/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ؤ/g, "و")
+        .replace(/ئ/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/[^\u0600-\u06FF\s]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function renderVerse() {
+      const verse = verses[currentVerseIndex];
+      ayahNumber.textContent = `${verse.surah} — Verset ${verse.ayah}`;
+      translationText.textContent = verse.translation;
+
+      arabicText.innerHTML = verse.words
+        .map((w, i) => `<span class="word ${i === currentWordIndex ? "active" : ""}" data-index="${i}">${w}</span>`)
+        .join(" ");
+
+      wordText.textContent = verse.words[currentWordIndex] || "—";
+      statusText.textContent = "Verset chargé";
+    }
+
+    function resetHighlight() {
+      currentWordIndex = 0;
+      renderVerse();
+    }
+
+    function updateHighlightFromTranscript(transcript) {
+      const verse = verses[currentVerseIndex];
+      const cleaned = normalizeArabic(transcript);
+      const currentWords = verse.words.map(normalizeArabic);
+
+      let foundIndex = -1;
+
+      for (let i = 0; i < currentWords.length; i++) {
+        const word = currentWords[i];
+        if (cleaned.includes(word)) {
+          foundIndex = i;
+        }
+      }
+
+      if (foundIndex >= 0) {
+        currentWordIndex = Math.min(foundIndex + 1, verse.words.length - 1);
+        renderVerse();
+        wordText.textContent = verse.words[foundIndex];
+      }
+    }
+
+    function nextVerse() {
+      currentVerseIndex = (currentVerseIndex + 1) % verses.length;
+      resetHighlight();
+    }
+
+    function prevVerse() {
+      currentVerseIndex = (currentVerseIndex - 1 + verses.length) % verses.length;
+      resetHighlight();
+    }
+
+    function setupRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SpeechRecognition) {
+        statusText.textContent = "API non supportée dans ce navigateur.";
+        recogText.textContent = "SpeechRecognition indisponible";
+        micText.textContent = "non supporté";
+        micText.className = "mic-off";
+        startBtn.disabled = true;
+        stopBtn.disabled = true;
+        return null;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.lang = "ar-SA";
+      rec.continuous = true;
+      rec.interimResults = true;
+
+      rec.onstart = () => {
+        isListening = true;
+        statusText.textContent = "En cours de reconnaissance…";
+        recogText.textContent = "Actif";
+        micText.textContent = "micro actif";
+        micText.className = "mic-on";
+      };
+
+      rec.onresult = (event) => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript + " ";
+        }
+        transcript = transcript.trim();
+        wordText.textContent = transcript || "—";
+        updateHighlightFromTranscript(transcript);
+
+        if (event.results[event.results.length - 1].isFinal) {
+          statusText.textContent = "Résultat final reçu";
+        } else {
+          statusText.textContent = "En cours de reconnaissance…";
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          statusText.textContent = "Accès au micro refusé.";
+          micText.textContent = "refusé";
+          micText.className = "mic-off";
+        } else {
+          statusText.textContent = `Erreur reconnaissance : ${event.error}`;
+        }
+      };
+
+      rec.onend = () => {
+        isListening = false;
+        recogText.textContent = "Inactif";
+        micText.textContent = "micro arrêté";
+        micText.className = "mic-off";
+      };
+
+      return rec;
+    }
+
+    function startRecognition() {
+      if (!recognition) recognition = setupRecognition();
+      if (!recognition) return;
+
+      try {
+        recognition.start();
+      } catch (e) {
+        statusText.textContent = "La reconnaissance est déjà en cours ou impossible à relancer immédiatement.";
+      }
+    }
+
+    function stopRecognition() {
+      if (recognition && isListening) {
+        recognition.stop();
+      }
+    }
+
+    startBtn.addEventListener("click", startRecognition);
+    stopBtn.addEventListener("click", stopRecognition);
+    nextBtn.addEventListener("click", () => {
+      nextVerse();
+    });
+    prevBtn.addEventListener("click", () => {
+      prevVerse();
+    });
+
+    renderVerse();
+    recognition = setupRecognition();
+  </script>
+</body>
+</html>
